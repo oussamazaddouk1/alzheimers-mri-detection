@@ -1,0 +1,5 @@
+\babel@toc {french}{}\relax 
+\beamer@sectionintoc {1}{Contexte}{3}{0}{1}
+\beamer@sectionintoc {2}{Pipeline}{4}{0}{2}
+\beamer@sectionintoc {3}{Graphes et r\'esultats}{7}{0}{3}
+\beamer@sectionintoc {4}{D\'eploiement et limites}{12}{0}{4}

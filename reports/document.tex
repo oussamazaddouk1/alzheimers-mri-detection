@@ -1,0 +1,187 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{graphicx}
+
+\title{D\'etection de la maladie d'Alzheimer par IRM}
+\subtitle{Pr\'esentation technique du projet Deep Learning}
+\author{Alzheimer Detection Project}
+\institute{TensorFlow / Keras}
+\date{21 avril 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Plan}
+  \tableofcontents
+\end{frame}
+
+\section{Contexte}
+\begin{frame}{Probl\'ematique}
+  \begin{itemize}
+    \item Objectif: classifier des images IRM en 4 classes cliniques.
+    \item Classes cibles:
+    \begin{itemize}
+      \item \texttt{NonDemented}
+      \item \texttt{VeryMildDemented}
+      \item \texttt{MildDemented}
+      \item \texttt{ModerateDemented}
+    \end{itemize}
+    \item Enjeu: aider le diagnostic pr\'ecoce et standardiser le tri initial.
+  \end{itemize}
+\end{frame}
+
+\section{Pipeline}
+\begin{frame}{Architecture globale du projet}
+  \begin{enumerate}
+    \item Chargement des donn\'ees avec \texttt{image\_dataset\_from\_directory}.
+    \item Split automatique: 80\% entrainement, 20\% validation.
+    \item Pr\'etraitement: resize 128x128 px, normalisation $x/255$.
+    \item Entrainement CNN (10 epochs, Adam, \texttt{sparse\_categorical\_crossentropy}).
+    \item Sauvegarde du mod\`ele \texttt{.keras} et inf\'erence sur nouvelles images.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Sp\'ecifications techniques}
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{ll}
+      \toprule
+      \textbf{Composant} & \textbf{Configuration} \\
+      \midrule
+      Framework & TensorFlow / Keras \\
+      Taille image & $128 \times 128 \times 3$ \\
+      Batch size & 32 \\
+      Split & 80\% train / 20\% val \\
+      Seed & 123 \\
+      Normalisation & \texttt{Rescaling(1./255)} \\
+      Optimisation data pipeline & \texttt{cache() + prefetch(AUTOTUNE)} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{Architecture du mod\`ele CNN}
+  \begin{itemize}
+    \item \textbf{Entr\'ee}: $128 \times 128 \times 3$
+    \item Bloc 1: Conv2D(32, 3x3, ReLU) + MaxPool(2x2)
+    \item Bloc 2: Conv2D(64, 3x3, ReLU) + MaxPool(2x2)
+    \item Bloc 3: Conv2D(128, 3x3, ReLU) + MaxPool(2x2)
+    \item Flatten + Dense(128, ReLU)
+    \item Sortie Dense(4, Softmax)
+  \end{itemize}
+
+  \vspace{0.2cm}
+  \textbf{Compilation:}
+  \[
+  \text{optimizer}=\text{Adam}, \quad
+  \mathcal{L}=\text{sparse\_categorical\_crossentropy}, \quad
+  \text{metric}=\text{accuracy}
+  \]
+\end{frame}
+
+\section{Graphes et r\'esultats}
+\begin{frame}{Exemples d'IRM du dataset}
+  \centering
+  \includegraphics[width=0.84\linewidth]{figure/figure.png}
+\end{frame}
+
+\begin{frame}{Data Augmentation (graphique)}
+  \centering
+  \includegraphics[width=0.84\linewidth]{figure/augmented_mri.png}
+  \vspace{0.15cm}
+
+  \small
+  Rotation, zoom, translation et variations d'intensit\'e aident \`a am\'eliorer la robustesse.
+\end{frame}
+
+\begin{frame}{Matrice de confusion (validation)}
+  \centering
+  \includegraphics[width=0.74\linewidth]{figure/confusion_matrix.png}
+\end{frame}
+
+\begin{frame}{M\'etriques d\'etaill\'ees (calcul\'ees depuis la matrice)}
+  \small
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{lccc}
+      \toprule
+      \textbf{Classe} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+      \midrule
+      MildDemented & 0.878 & 0.924 & 0.901 \\
+      ModerateDemented & 0.991 & 0.993 & 0.992 \\
+      NonDemented & 0.870 & 0.891 & 0.880 \\
+      VeryMildDemented & 0.876 & 0.803 & 0.838 \\
+      \midrule
+      \textbf{Accuracy globale} & \multicolumn{3}{c}{\textbf{0.897}} \\
+      \textbf{Macro F1} & \multicolumn{3}{c}{\textbf{0.903}} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{Lecture des r\'esultats}
+  \begin{itemize}
+    \item Le mod\`ele est tr\`es performant sur \texttt{ModerateDemented}.
+    \item Les erreurs principales sont entre:
+    \begin{itemize}
+      \item \texttt{VeryMildDemented} et \texttt{NonDemented}
+      \item \texttt{MildDemented} et \texttt{NonDemented}
+    \end{itemize}
+    \item Cela indique une fronti\`ere visuelle subtile entre stades proches.
+  \end{itemize}
+\end{frame}
+
+\section{D\'eploiement et limites}
+\begin{frame}{Pr\'ediction sur une nouvelle IRM}
+  \begin{itemize}
+    \item Chargement du mod\`ele sauvegard\'e:
+    \texttt{models/Alzahmyer\_model\_predict1.keras}
+    \item Pr\'etraitement identique: resize + normalisation.
+    \item Sortie: classe pr\'edite + score de confiance.
+  \end{itemize}
+
+  \vspace{0.3cm}
+  \textbf{Exemple de workflow:}
+  \[
+  \text{IRM} \rightarrow \text{Tensor (128x128x3)} \rightarrow \text{CNN} \rightarrow \text{Classe + Confiance}
+  \]
+\end{frame}
+
+\begin{frame}{Limites actuelles}
+  \begin{itemize}
+    \item Dataset potentiellement d\'es\'equilibr\'e selon les classes.
+    \item R\'eseau CNN relativement simple (baseline solide, mais perfectible).
+    \item Pas encore d'\'evaluation croisee (\texttt{k-fold}) ni calibration clinique.
+    \item N\'ecessit\'e de validation externe avant usage m\'edical r\'eel.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Am\'eliorations recommand\'ees}
+  \begin{itemize}
+    \item Ajouter \texttt{EarlyStopping}, \texttt{ReduceLROnPlateau} et \texttt{ModelCheckpoint}.
+    \item Tester Transfer Learning (EfficientNet, ResNet, DenseNet).
+    \item Ajouter des m\'etriques m\'edicales: sensibilit\'e/sp\'ecificit\'e par classe.
+    \item Int\'egrer Grad-CAM pour l'explicabilit\'e des d\'ecisions.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \centering
+  \Huge Merci\\
+  \vspace{0.25cm}
+  \Large Questions ?
+\end{frame}
+
+\end{document}
