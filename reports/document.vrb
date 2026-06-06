@@ -1,8 +1,0 @@
-\frametitle{3. The Training Loop}
-\textbf{Goal:} Feed the data into the model and track progress.
-		\vspace{0.3cm}
-		\begin{itemize}
-			\item \textbf{Epochs}: The model passes over the entire dataset multiple times (e.g., 10 epochs) to iteratively improve.
-			\item \textbf{Validation}: After every epoch, it tests itself on unseen data to ensure it isn't just memorizing.
-			\item \textbf{tqdm Callback}: We suppress the default Keras output (\texttt{verbose=0}) and use \texttt{TqdmCallback} to render a clean, professional progress bar in the terminal.
-		\end{itemize}
